@@ -1,5 +1,6 @@
 import yt_dlp
 import argparse
+import time
 
 def download_video(url, file_type):
     ydl_opts = {'outtmpl': '%(title)s.%(ext)s'}
@@ -60,8 +61,17 @@ def download_video(url, file_type):
             'merge_output_format': 'mp4',
         })
 
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        ydl.download([url])
+    max_retries = 3
+    for attempt in range(max_retries + 1):
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ydl.download([url])
+            return
+        except yt_dlp.utils.DownloadError as error:
+            if 'HTTP Error 403' not in str(error) or attempt == max_retries:
+                raise
+            print("Download failed with HTTP 403. Retrying in 5 seconds...")
+            time.sleep(5)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Download a video using yt-dlp.')
